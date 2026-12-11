@@ -111,7 +111,7 @@ using SafeTestsets
         @test isapprox(sol_sparse_2.u, sol_sparse_3.u; atol = 1.0e-5)
     end
     @safetestset "Optimization layout permutations" begin
-        using BlockSQP2, BlockSQP2.NLPlayouts, ForwardDiff, Optimization, SparseArrays, Test
+        using BlockSQP2, NLPlayouts, ForwardDiff, Optimization, SparseArrays, Test
         using Optimization.SciMLBase: successful_retcode
 
         objective(x, _) = (x[1]^2 + 2x[2]^2 + 3x[3]^2) / 2
@@ -215,14 +215,21 @@ using SafeTestsets
         include("examples/test_lotka_multistage.jl")
     end
 
-    # @safetestset "Corleone layout extension" begin
-    #     include("corleone_layout.jl")
-    # end
+    if Base.find_package("BlockOptStructures") !== nothing
+        @safetestset "BlockOptStructures extension" begin
+            include("blockoptstructures.jl")
+        end
+    end
 
-    # @safetestset "Lotka Volterra Corleone MS" begin
-    #     include("examples/test_lotka_Corleone.jl")
-    # end
-    # @safetestset "Lotka Volterra multistage Corleone" begin
-    #     include("examples/test_lotka_multistage_Corleone.jl")
-    # end
+    if Base.find_package("BlockOptStructures") !== nothing && Base.find_package("Corleone") !== nothing
+        @safetestset "Corleone and BlockOptStructures" begin
+            include("corleone_layout.jl")
+        end
+        @safetestset "Lotka Volterra Corleone MS" begin
+            include("examples/test_lotka_Corleone.jl")
+        end
+        @safetestset "Lotka Volterra multistage Corleone" begin
+            include("examples/test_lotka_multistage_Corleone.jl")
+        end
+    end
 end

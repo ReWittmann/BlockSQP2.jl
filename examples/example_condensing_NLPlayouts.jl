@@ -1,6 +1,6 @@
 using BlockSQP2
 using SparseArrays
-using BlockSQP2.NLPlayouts
+using NLPlayouts
 
 
 matchings = BlockDescriptor{nlpMatchings}(tag = :matchings)

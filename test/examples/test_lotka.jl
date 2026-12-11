@@ -1,5 +1,5 @@
 using BlockSQP2
-using BlockSQP2.NLPlayouts
+using NLPlayouts
 using Test
 const lotka_params = Dict{Symbol, Float64}(
     :c0 => 0.4,

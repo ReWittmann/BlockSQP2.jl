@@ -1,4 +1,4 @@
-using BlockSQP2, BlockSQP2.NLPlayouts
+using BlockSQP2, NLPlayouts
 using LinearAlgebra, SparseArrays, Test
 
 @testset "Multistage layout validation" begin

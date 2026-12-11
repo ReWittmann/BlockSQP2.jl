@@ -112,41 +112,75 @@ phase links and split each multiple-shooting subsystem independently. Setting
 `N_pcond = 1` condenses each selected target without splitting it. Both
 keywords can also be passed to `solve` with `layout` in sparse mode.
 
-### Corleone multistage layouts
+### BlockOptStructures layouts
 
-Call `get_layout(model)` with a prepared `CorleoneDynamicOptProblem` built
-from shooting phases connected by `StageTransition` or `StageLinkage`.
-A direct transition merges the previous phase's final interval with the next
-phase's first interval, including the transition parameters in that Hessian
-block. An equality-constrained linkage keeps the phases separate and lets the
-condenser eliminate the lifted interface state. For a block-diagonal Hessian,
-transition callbacks should read data from the preceding phase's final shooting
-interval. Pass `hessian_pattern` to `get_layout` to validate curvature against the
-resulting blocks in Corleone's original variable order.
+After loading `BlockOptStructures`, pass its `NLPLayout` directly to
+`solve(problem, BlockSQP2.Optimizer(); layout)`. BlockSQP2 applies the layout's
+permutations internally and returns the solution in the original problem order.
 
-Run the example from the BlockSQP2.jl directory. The installer uses a sibling
-Corleone checkout in the workspace when available.
+```julia
+using BlockOptStructures, BlockSQP2, Optimization
+
+layout = analyze(problem)
+full = BlockSQP2.Condenser(layout; jacobian_pattern = problem.f.cons_jac_prototype)
+solution = solve(problem, BlockSQP2.Optimizer(); layout, condenser = full)
+```
+
+For direct native use, `BlockSQP2.layout_permutations(layout)` returns the
+variable and constraint orders. Apply both orders to the QP before using its
+`compute_hessian_blocks`, `create_vblocks`, `Condenser` or `PartialCondenser`
+results. The constraint order places state matching rows first, so it can differ
+from `BlockOptStructures.stage_permutation(layout)`. Rows for parameter copies
+and edges that skip a stage stay in the QP. Condensing
+requires a block-diagonal Hessian and matching equalities with a consistently
+signed identity Jacobian on the eliminated columns. Supply the original sparse
+`jacobian_pattern` to leave matching rows with unsupported dependencies in the
+QP. The solver supplies its Jacobian prototype when it constructs the condenser.
+
+### Hand-built layouts
+
+`NLPlayouts` is a standalone package in [lib/NLPlayouts](lib/NLPlayouts).
+Develop that path into your Julia environment and load it with `using NLPlayouts`.
+Loading it alongside BlockSQP2 activates the adapter for hand-built layouts.
+The standalone Lotka–Volterra examples show how to construct and solve these
+problems.
+
+### Corleone layouts
+
+Use `BlockOptStructures.analyze(model, problem)` with a prepared
+`CorleoneDynamicOptProblem` and its SciML `OptimizationProblem`. The
+[single-phase example](examples/lotka_oc_Corleone.jl) uses Corleone's derivative
+sparsity. The [multistage example](examples/lotka_multistage_Corleone.jl)
+provides sparsity prototypes for its phase schedule and passes `nuser = 0`
+because it has no user constraint rows. It supports both an equality-constrained
+`StageLinkage` and a direct `StageTransition`.
+
+From the BlockSQP2.jl directory, run the example after setting up the examples
+environment with local Corleone and BlockOptStructures checkouts in the workspace.
 
 ```sh
 julia examples/install_deps.jl
 julia --project=examples examples/lotka_multistage_Corleone.jl
 ```
 
-[Multistage Lotka–Volterra example](examples/lotka_multistage_Corleone.jl)
+### Testing with local Corleone and BlockOptStructures checkouts
 
-### Testing with a local Corleone checkout
-
-From the directory containing the `Corleone.jl` and `blockSQP2` checkouts,
-run the following in Julia. The temporary environment keeps both packages
-on their local checkouts for the test run.
+From the directory containing the `Corleone.jl`, `BlockOptStructures.jl` and
+`blockSQP2` checkouts, run the integration tests in a temporary environment.
+If you use a local `blockSQP2_jll` checkout, include it in the same `Pkg.develop` call.
 
 ```julia
 using Pkg
-corleone = abspath("Corleone.jl")
 blocksqp = abspath("blockSQP2", "BlockSQP2.jl")
 Pkg.activate(; temp = true)
-Pkg.develop([PackageSpec(path = corleone), PackageSpec(path = blocksqp)])
-Pkg.test("BlockSQP2")
+Pkg.develop([PackageSpec(path = path) for path in
+             (blocksqp, abspath("Corleone.jl"), abspath("BlockOptStructures.jl"))])
+Pkg.add(["Optimization", "ForwardDiff", "OrdinaryDiffEqTsit5", "ComponentArrays",
+         "LuxCore", "DifferentiationInterface", "SparseMatrixColorings"])
+for file in ("blockoptstructures.jl", "corleone_layout.jl",
+             "examples/test_lotka_Corleone.jl", "examples/test_lotka_multistage_Corleone.jl")
+    include(joinpath(blocksqp, "test", file))
+end
 ```
 
 ### See also

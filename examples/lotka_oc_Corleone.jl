@@ -1,5 +1,5 @@
 using BlockSQP2
-using BlockSQP2.NLPlayouts: get_layout
+using BlockOptStructures: analyze
 using ComponentArrays, Corleone, LuxCore
 using Optimization, OrdinaryDiffEqTsit5, Random
 import DifferentiationInterface, ForwardDiff, SparseMatrixColorings
@@ -28,8 +28,11 @@ function lotka_corleone_problem()
     )
     ps, st = LuxCore.setup(MersenneTwister(42), layer)
     model = CorleoneDynamicOptProblem(layer, :(u₃(12.0)); ps, st)
-    prob = OptimizationProblem(model, AutoForwardDiff(); sparse_constraints = true)
-    layout = get_layout(model)
+    lag_hess_prototype = Corleone.lagrangian_hessian_sparsity(model)
+    prob = OptimizationProblem(
+        model, AutoForwardDiff(); sparse_constraints = true, function_kwargs = (; lag_hess_prototype)
+    )
+    layout = analyze(model, prob; global_columns = :none)
     return (; prob, layout, model, ps)
 end
 
