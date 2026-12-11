@@ -131,6 +131,7 @@ mutable struct Condenser
             return ccall(@dlsym(BSQP, "delete_vblock_array"), Cvoid, (Ptr{Cvoid},), J_cond.vblock_array_obj)
         end
         finalizer(Condenser_finalizer!, new_Condenser)
+        return new_Condenser
     end
 end
 

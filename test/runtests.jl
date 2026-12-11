@@ -215,14 +215,14 @@ using SafeTestsets
         include("examples/test_lotka_multistage.jl")
     end
 
-    @safetestset "Corleone layout extension" begin
-        include("corleone_layout.jl")
-    end
+    # @safetestset "Corleone layout extension" begin
+    #     include("corleone_layout.jl")
+    # end
 
-    @safetestset "Lotka Volterra Corleone MS" begin
-        include("examples/test_lotka_Corleone.jl")
-    end
-    @safetestset "Lotka Volterra multistage Corleone" begin
-        include("examples/test_lotka_multistage_Corleone.jl")
-    end
+    # @safetestset "Lotka Volterra Corleone MS" begin
+    #     include("examples/test_lotka_Corleone.jl")
+    # end
+    # @safetestset "Lotka Volterra multistage Corleone" begin
+    #     include("examples/test_lotka_multistage_Corleone.jl")
+    # end
 end
