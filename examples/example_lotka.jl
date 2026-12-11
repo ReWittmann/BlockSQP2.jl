@@ -235,8 +235,8 @@ Ipoptsol = solve(
 #     nfree = sublength(blockDfree[1], arg_layout.vLayout)
 #     ndep = sublength(blockDdep[1], arg_layout.vLayout)
 
-#     @assert all((blockDfree .|> Base.Fix{2}(sublength, arg_layout.vLayout)) .== nfree)
-#     @assert all((blockDdep .|> Base.Fix{2}(sublength, arg_layout.vLayout)) .== ndep)
+#     @assert all((blockDfree .|> Base.Fix2(sublength, arg_layout.vLayout)) .== nfree)
+#     @assert all((blockDdep .|> Base.Fix2(sublength, arg_layout.vLayout)) .== ndep)
 
 #     vgroup_ind = [Int64[] for _ in 1:(ndep + nfree)]
 #     vgroup_types = append!(repeat(["state"], ndep), repeat(["control"], nfree))

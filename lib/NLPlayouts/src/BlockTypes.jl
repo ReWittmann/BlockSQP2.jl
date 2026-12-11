@@ -36,7 +36,7 @@ abstract type Hess <: Variables end
 function hessBlockSizes(layout::Layout)
     hBlocks = sort_blocks!(blocks_of_type(Hess, layout), layout)
     length(hBlocks) == 0 && return [axlength(layout.ax)]
-    return hBlocks .|> Base.Fix{2}(sublength, layout)
+    return hBlocks .|> Base.Fix2(sublength, layout)
 end
 
 function hessBlockIndexZeroBased(layout::Layout)

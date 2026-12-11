@@ -39,7 +39,7 @@ BlockDescriptor(; kwargs...) = BlockDescriptor{Btype{Block}}(; kwargs...)
 
 blocktypeof(::BlockDescriptor{T}) where {T} = T
 
-_tags(arg::AbstractVector{Tuple{B, T}}) where {B <: AbstractBlockDescriptor, T} = arg .|> first .|> Base.Fix{2}(getfield, :tag)
+_tags(arg::AbstractVector{Tuple{B, T}}) where {B <: AbstractBlockDescriptor, T} = arg .|> first .|> Base.Fix2(getfield, :tag)
 
 function Base.show(io::IO, ::MIME"text/plain", B::BlockDescriptor{T}) where {T <: Block}
     _taketag(B::TB) where {TB} = B

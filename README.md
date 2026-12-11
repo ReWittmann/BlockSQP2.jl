@@ -145,6 +145,16 @@ Loading it alongside BlockSQP2 activates the adapter for hand-built layouts.
 The standalone Lotka–Volterra examples show how to construct and solve these
 problems.
 
+With BlockOptStructures loaded, `NLPlayouts.to_nlplayout(layout)` converts an
+analyzed `NLPLayout` to the same descriptors used for hand-built layouts.
+Parameter copies stay free by default. Set `parameter_copies = :dependent` to
+classify their copy rows as matchings. Set `globals = :block` to append global
+columns as a separate Hessian block when that approximation is appropriate.
+
+To run the standalone conversion tests with local checkouts, develop
+`lib/NLPlayouts` and `BlockOptStructures.jl` into a temporary Julia environment
+and call `Pkg.test("NLPlayouts")`.
+
 ### Corleone layouts
 
 Use `BlockOptStructures.analyze(model, problem)` with a prepared
