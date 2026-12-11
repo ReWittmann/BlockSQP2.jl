@@ -118,7 +118,7 @@ subrange(@nospecialize(blk::BlockDescriptor), layout::Layout) = subrange(blk, la
 sublength(@nospecialize(blk::BlockDescriptor), layout::Layout) = sublength(blk, layout.ax)
 
 function blocks_of_type(::Type{T}, layout::Layout) where {T <: Block}
-    return layout.blocks |> Base.Fix{1}(filter, blk -> blocktypeof(blk) <: T) |> collect
+    return layout.blocks |> Base.Fix1(filter, blk -> blocktypeof(blk) <: T) |> collect
 end
 
 function sort_blocks!(arr::AbstractVector{T}, layout::Layout) where {T <: BlockDescriptor}
@@ -127,7 +127,7 @@ end
 
 """Extract blocks that have no subblocks and return them sorted"""
 function simple_blocks(layout::Layout)
-    return layout.blocks |> Base.Fix{1}(filter, x -> (typeof(layout.ax[x].ax) <: Shaped1DAxis)) |> collect |> Base.Fix{2}(sort_blocks!, layout) #|> (arr -> sort(arr, by = (blk -> first(subrange(blk, layout.ax)))))
+    return layout.blocks |> Base.Fix1(filter, x -> (typeof(layout.ax[x].ax) <: Shaped1DAxis)) |> collect |> Base.Fix2(sort_blocks!, layout) #|> (arr -> sort(arr, by = (blk -> first(subrange(blk, layout.ax)))))
 end
 
 function subblocks(@nospecialize(blk::BlockDescriptor), layout::Layout)
