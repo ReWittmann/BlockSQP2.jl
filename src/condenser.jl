@@ -372,3 +372,15 @@ function PartialCondenser(arg_vblocks::Vector{vblock}, arg_cblocks::Vector{cbloc
     end
     return Condenser(Condenser_obj, new_vblock_array_obj, new_cblock_array_obj, new_hsize_array_obj, new_target_array_obj)
 end
+
+layout_condenser(layout, N_pcond, split_policy, jacobian_pattern) =
+    PartialCondenser(layout, N_pcond; split_policy)
+
+function partial_condenser(args, N_pcond, add_dep_bounds)
+    first(args) === nothing && return nothing
+    max_splits = minimum(target -> max(1, fld(target.n_stages, 2)), last(args))
+    splits = something(N_pcond, min(4, max_splits))
+    1 <= splits <= max_splits ||
+        throw(ArgumentError("N_pcond must be between 1 and $max_splits for this layout and split policy."))
+    return PartialCondenser(args..., Int(splits), Int(add_dep_bounds))
+end

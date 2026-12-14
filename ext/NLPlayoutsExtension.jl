@@ -1,11 +1,13 @@
-# TODO: Make NLPlayouts a standalone package and this an extension for it
-using .NLPlayouts
+module NLPlayoutsExtension
 
-"""
-Create vblocks (variable block information) for blockSQP on the C++ side.
-"""
-function create_vblocks(nlpLayout::NLPlayout)
-    return simple_blocks(nlpLayout.vLayout) .|> blk -> vblock(sublength(blk, nlpLayout.vLayout), has_parent_type(blk, nlpDependent), false)
+import BlockSQP2
+using NLPlayouts
+
+BlockSQP2.layout_permutations(layout::NLPlayout) = (layout.vLayout.permutation, layout.cLayout.permutation)
+BlockSQP2.compute_hessian_blocks(layout::NLPlayout) = hessBlockIndexZeroBased(layout)
+
+function BlockSQP2.create_vblocks(nlpLayout::NLPlayout)
+    return simple_blocks(nlpLayout.vLayout) .|> blk -> BlockSQP2.vblock(sublength(blk, nlpLayout.vLayout), has_parent_type(blk, nlpDependent), false)
 end
 
 # Native condensing consumes one constraint block per matching, even when
@@ -18,7 +20,7 @@ function condenser_constraint_block(block)
     return nothing
 end
 
-function create_condenser_args(layout::NLPlayout; split_policy::Symbol = :global)
+function BlockSQP2.create_condenser_args(layout::NLPlayout; split_policy::Symbol = :global)
     split_policy in (:global, :subsystems) ||
         throw(ArgumentError("split_policy must be :global or :subsystems."))
     variables, constraints = layout.vLayout, layout.cLayout
@@ -41,8 +43,8 @@ function create_condenser_args(layout::NLPlayout; split_policy::Symbol = :global
         ]
     )
     hessians = sort_blocks!(blocks_of_type(nlpHess, variables), variables)
-    blocks = create_vblocks(layout)
-    targets = condensing_target[]
+    blocks = BlockSQP2.create_vblocks(layout)
+    targets = BlockSQP2.condensing_target[]
     for system in systems
         matching_group = system.attr[:matchings]
         first_matching = findfirst(block -> has_parent(block, matching_group), constraint_blocks)
@@ -51,26 +53,26 @@ function create_condenser_args(layout::NLPlayout; split_policy::Symbol = :global
         first_variable = findfirst(block -> has_parent(block, system), variable_blocks)
         last_variable = findlast(block -> has_parent(block, system), variable_blocks)
         push!(
-            targets, condensing_target(
+            targets, BlockSQP2.condensing_target(
                 last_matching - first_matching + 1, first_variable - 1, last_variable,
                 first_matching - 1, last_matching
             )
         )
     end
     isempty(targets) && return (nothing,)
-    cblocks = [cblock(sublength(block, constraints)) for block in constraint_blocks]
+    cblocks = [BlockSQP2.cblock(sublength(block, constraints)) for block in constraint_blocks]
     hsizes = [sublength(block, variables) for block in hessians]
     return blocks, cblocks, hsizes, targets
 end
 
 """Condense every shooting chain, including stage transitions inside a `MultiStage`."""
-function Condenser(layout::NLPlayout, add_dep_bounds::Integer = 1)
-    args = create_condenser_args(layout)
-    return first(args) === nothing ? nothing : Condenser(args..., Int(add_dep_bounds))
+function BlockSQP2.Condenser(layout::NLPlayout, add_dep_bounds::Integer = 1)
+    args = BlockSQP2.create_condenser_args(layout)
+    return first(args) === nothing ? nothing : BlockSQP2.Condenser(args..., Int(add_dep_bounds))
 end
 
 """
-    PartialCondenser(layout, N_pcond=nothing, add_dep_bounds=1; split_policy=:global)
+    BlockSQP2.PartialCondenser(layout, N_pcond=nothing, add_dep_bounds=1; split_policy=:global)
 
 With `:global`, split each complete shooting chain, including any stage
 transitions. With `:subsystems`, retain the stage transitions as constraints
@@ -79,15 +81,12 @@ number of pieces per target. Use `1` to condense each selected target without
 splitting it. By default, use up to four pieces that each eliminate at least
 one matching row block.
 """
-function PartialCondenser(
+function BlockSQP2.PartialCondenser(
         layout::NLPlayout, N_pcond::Union{Integer, Nothing} = nothing,
         add_dep_bounds::Integer = 1; split_policy::Symbol = :global
     )
-    args = create_condenser_args(layout; split_policy)
-    first(args) === nothing && return nothing
-    max_splits = minimum(target -> max(1, fld(target.n_stages, 2)), last(args))
-    splits = something(N_pcond, min(4, max_splits))
-    1 <= splits <= max_splits ||
-        throw(ArgumentError("N_pcond must be between 1 and $max_splits for this layout and split policy."))
-    return PartialCondenser(args..., Int(splits), Int(add_dep_bounds))
+    args = BlockSQP2.create_condenser_args(layout; split_policy)
+    return BlockSQP2.partial_condenser(args, N_pcond, add_dep_bounds)
+end
+
 end

@@ -1,5 +1,5 @@
 using BlockSQP2
-using BlockSQP2.NLPlayouts
+using NLPlayouts
 
 MSTM = BlockDescriptor{nlpMultiStageMatchings}(tag = :MSTM)
 MST = BlockDescriptor{nlpMultiStage}(tag = :MST, matchings = MSTM)

@@ -155,7 +155,15 @@ function get_layout(model, args...; kwargs...)
     return NLPlayout(Layout(variables; ordering = variable_ordering(model)), Layout(constraints))
 end
 
-export get_preLayouts, get_layout
+"""
+    to_nlplayout(layout; kwargs...) -> NLPlayout
+
+Return an `NLPlayout` in its existing order. With BlockOptStructures loaded,
+convert a `BlockOptStructures.NLPLayout` to an `NLPlayout`.
+"""
+to_nlplayout(layout::NLPlayout; kwargs...) = layout
+
+export get_preLayouts, get_layout, to_nlplayout
 
 
 end #module

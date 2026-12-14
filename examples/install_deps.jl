@@ -1,13 +1,16 @@
 using Pkg
 
 Pkg.activate(@__DIR__)
-blocksqp = PackageSpec(path = joinpath(@__DIR__, ".."))
-corleone = normpath(joinpath(@__DIR__, "..", "..", "..", "Corleone.jl"))
-if isfile(joinpath(corleone, "Project.toml"))
-    Pkg.develop([blocksqp, PackageSpec(path = corleone)])
-else
-    Pkg.develop(blocksqp)
+blocksqp = dirname(@__DIR__)
+workspace = dirname(dirname(blocksqp))
+packages = [PackageSpec(path = blocksqp), PackageSpec(path = joinpath(blocksqp, "lib", "NLPlayouts"))]
+for name in ("Corleone.jl", "BlockOptStructures.jl")
+    checkout = joinpath(workspace, name)
+    if isfile(joinpath(checkout, "Project.toml"))
+        push!(packages, PackageSpec(path = checkout))
+    end
 end
+Pkg.develop(packages)
 Pkg.add("LuxCore")
 Pkg.add("OrdinaryDiffEq")
 Pkg.add("OrdinaryDiffEqTsit5")

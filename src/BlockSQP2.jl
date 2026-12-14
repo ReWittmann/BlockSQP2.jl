@@ -1,6 +1,5 @@
 module BlockSQP2
 using EnumX, SparseArrays
-using Reexport
 import Base.setproperty!, Base.getproperty
 
 #See Julia documentation of Indirect Calls
@@ -100,11 +99,21 @@ export BlockSQP2Stats, BlockSQP2Solver,
     init!, run!, finish!, get_itCount,
     get_primal_solution, get_dual_solution, get_dual_solution_full
 
-include("NLPlayouts/NLPlayouts.jl")
+"""
+    layout_permutations(layout)
 
-include("layouts.jl")
+Return the variable and constraint permutations used by BlockSQP2. Each
+permutation maps solver positions to positions in the original problem.
+"""
+function layout_permutations end
+
+"""Create the native variable blocks for a problem layout."""
+function create_vblocks end
+
+"""Create the native constructor arguments for condensing a problem layout."""
+function create_condenser_args end
+
 export create_vblocks, create_condenser_args
 
-#ComponentArrays is used by NLPlayouts submodule, so we always use ComponentArrays for now.
 include("ComponentArraysExtension.jl")
 end # module blockSQP

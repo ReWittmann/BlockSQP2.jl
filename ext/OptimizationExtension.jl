@@ -1,6 +1,6 @@
 module OptimizationExtension
 
-using BlockSQP2, BlockSQP2.SparseArrays, BlockSQP2.NLPlayouts
+using BlockSQP2, BlockSQP2.SparseArrays
 using OptimizationBase, OptimizationBase.SciMLBase
 
 SciMLBase.allowsbounds(::BlockSQP2Optimizer) = true
@@ -22,7 +22,7 @@ function SciMLBase.__init(
         blockIdx::Union{Vector{<:Integer}, Nothing} = nothing,
         vblocks::Union{Vector{BlockSQP2.vblock}, Nothing} = BlockSQP2.vblock[],
         condenser::Union{BlockSQP2.Condenser, Nothing} = nothing,
-        layout::Union{NLPlayouts.NLPlayout, Nothing} = nothing,
+        layout = nothing,
         N_pcond::Union{Int, Nothing} = nothing,
         split_policy::Symbol = :global,
         kwargs...
@@ -78,9 +78,8 @@ end
 ordered(values, indices) = values[indices]
 ordered(values, ::Base.OneTo) = values
 
-function solver_order(layout, n, description)
-    isnothing(layout) && return Base.OneTo(n)
-    permutation = layout.permutation
+function solver_order(permutation, n, description)
+    isnothing(permutation) && return Base.OneTo(n)
     length(permutation) == n ||
         throw(DimensionMismatch("The layout has $(length(permutation)) $description, expected $n."))
     isperm(permutation) || throw(ArgumentError("Invalid $description permutation in the layout."))
@@ -101,8 +100,9 @@ function SciMLBase.__solve(
     callback = cache.callback
     layout = cache.solver_args.layout
     # Each permutation maps a solver position to its original position.
-    var_order = solver_order(isnothing(layout) ? nothing : layout.vLayout, num_x, "variables")
-    con_order = solver_order(isnothing(layout) ? nothing : layout.cLayout, num_cons, "constraints")
+    columns, rows = isnothing(layout) ? (nothing, nothing) : BlockSQP2.layout_permutations(layout)
+    var_order = solver_order(columns, num_x, "variables")
+    con_order = solver_order(rows, num_cons, "constraints")
     original_vars = original_order(var_order)
     original_cons = original_order(con_order)
     maxiters = OptimizationBase._check_and_convert_maxiters(cache.solver_args.maxiters)
@@ -120,12 +120,12 @@ function SciMLBase.__solve(
     _condenser = cache.solver_args.condenser
 
     if !isnothing(layout)
-        _blockIdx = hessBlockIndexZeroBased(layout)
+        _blockIdx = BlockSQP2.compute_hessian_blocks(layout)
         _vblocks = create_vblocks(layout)
         if isnothing(_condenser) && opts.sparse
-            _condenser = BlockSQP2.PartialCondenser(
-                layout, cache.solver_args.N_pcond;
-                split_policy = cache.solver_args.split_policy
+            _condenser = BlockSQP2.layout_condenser(
+                layout, cache.solver_args.N_pcond, cache.solver_args.split_policy,
+                cache.solver_args.cons_jac_prototype
             )
         end
     end
